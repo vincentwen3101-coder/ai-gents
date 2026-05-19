@@ -1,0 +1,35 @@
+# Local runtime output
+*.log
+*.err
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and package manager caches
+node_modules/
+.npm/
+.pnpm-store/
+
+# Build, cache, and temporary output
+dist/
+build/
+coverage/
+.cache/
+.tmp/
+tmp/
+temp/
+
+# Local editor and OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated screenshots / visual QA artifacts
+*-preview.png
+*-screen.png
+screenshots/
+playwright-report/
+test-results/

@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TradingDesk Pro - 全球多资产交易终端</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0f16;
+      --panel: #111823;
+      --panel-2: #151f2d;
+      --line: #253044;
+      --line-soft: #1b2534;
+      --text: #e7edf6;
+      --muted: #92a0b3;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --cyan: #22d3ee;
+      --violet: #8b5cf6;
+      --shadow: 0 18px 45px rgba(0, 0, 0, .28);
+      font-family: Inter, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #162131;
+      border-radius: 7px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: #3b4b63; background: #1a283a; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #0c131d;
+      border-radius: 7px;
+      padding: 8px 10px;
+      outline: none;
+    }
+    textarea { min-height: 170px; resize: vertical; line-height: 1.45; }
+    label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+    canvas { width: 100%; display: block; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px 7px; border-bottom: 1px solid var(--line-soft); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-size: 11px; font-weight: 600; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+      background: #0d141f;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 260px; }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #22c55e, #3b82f6);
+      font-weight: 800;
+      color: white;
+    }
+    .brand strong { display: block; font-size: 15px; }
+    .brand span { color: var(--muted); font-size: 12px; }
+    .market-strip {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .strip-item {
+      border: 1px solid var(--line-soft);
+      background: #0b121b;
+      border-radius: 7px;
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .strip-item span { color: var(--muted); }
+    .strip-item b { font-size: 12px; }
+    .gain { color: var(--green); }
+    .loss { color: var(--red); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(560px, 1fr) 330px;
+      gap: 12px;
+      padding: 12px;
+      min-height: calc(100vh - 60px);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-header {
+      min-height: 43px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .panel-header h2, .panel-header h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .panel-body { padding: 12px; }
+    .stack { display: grid; gap: 12px; }
+    .mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .metric {
+      border: 1px solid var(--line-soft);
+      background: #0c131d;
+      border-radius: 7px;
+      padding: 10px;
+      min-height: 70px;
+    }
+    .metric span { color: var(--muted); font-size: 12px; }
+    .metric strong { display: block; margin-top: 5px; font-size: 18px; }
+    .toolbar, .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .toolbar select, .toolbar input { width: auto; min-width: 110px; }
+    .chart-wrap {
+      padding: 12px;
+      display: grid;
+      grid-template-rows: auto 540px 148px;
+      gap: 10px;
+    }
+    #priceChart, #indicatorChart {
+      height: 100%;
+      background: #080e15;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+    }
+    .tabs, #usmartTabs, #usmartSubtabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tabs button, #usmartTabs button, #usmartSubtabs button {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .active-tab { border-color: var(--blue); color: #dbeafe; }
+    .watch-row, .factor-row, .news-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line-soft);
+      cursor: pointer;
+    }
+    .watch-row:last-child, .factor-row:last-child, .news-row:last-child { border-bottom: none; }
+    .watch-row small, .factor-row small, .news-row small { color: var(--muted); }
+    .heatmap {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .heat-tile {
+      min-height: 62px;
+      border-radius: 7px;
+      padding: 8px;
+      display: grid;
+      align-content: space-between;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+      gap: 12px;
+    }
+    .quant-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .strategy-row {
+      grid-column: span 2;
+    }
+    .full { grid-column: 1 / -1; }
+    .status {
+      min-height: 30px;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+    }
+    .strategy-writer {
+      border: 1px solid rgba(34, 211, 238, .45);
+      border-radius: 8px;
+      padding: 10px;
+      background: rgba(34, 211, 238, .06);
+      color: #c8f6ff;
+    }
+    .table-wrap {
+      max-height: 245px;
+      overflow: auto;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+    }
+    #quantEquityChart { height: 160px; border: 1px solid var(--line-soft); border-radius: 8px; background: #080e15; }
+    #factorDetail {
+      border: 1px solid var(--line-soft);
+      background: #0c131d;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 154px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    #usmartRail {
+      display: grid;
+      gap: 10px;
+    }
+    .compact-list {
+      display: grid;
+      gap: 7px;
+    }
+    .compact-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--line-soft);
+      border-radius: 7px;
+      background: #0c131d;
+    }
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 1fr; }
+      .market-strip { display: none; }
+      .split { grid-template-columns: 1fr; }
+      .quant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .strategy-row { grid-column: 1 / -1; }
+    }
+    @media (max-width: 680px) {
+      .topbar { height: auto; align-items: flex-start; flex-direction: column; padding: 12px; }
+      .layout { padding: 8px; }
+      .metric-grid, .mini-grid, .quant-grid { grid-template-columns: 1fr; }
+      .chart-wrap { grid-template-rows: auto 420px 140px; padding: 8px; }
+      th, td { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">TD</div>
+        <div>
+          <strong>TradingDesk Pro</strong>
+          <span>全球多资产模拟盘与量化研究终端</span>
+        </div>
+      </div>
+      <div class="market-strip" id="globalStrip"></div>
+      <span class="badge" id="dataSourceStatus">真实行情：等待连接</span>
+    </header>
+
+    <main class="layout">
+      <aside class="stack">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>全球市场查询</h2>
+            <button id="newAlertBtn" title="创建价格提醒">提醒</button>
+          </div>
+          <div class="panel-body stack">
+            <input id="marketSearch" placeholder="搜索股票、指数、外汇、加密货币">
+            <select id="assetFilter">
+              <option value="all">全部市场</option>
+              <option value="US">美股</option>
+              <option value="HK">港股</option>
+              <option value="CN">A股</option>
+              <option value="INDEX">指数</option>
+              <option value="FX">外汇</option>
+              <option value="CRYPTO">加密货币</option>
+            </select>
+            <div id="watchlist"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>股票筛选器</h2>
+            <button id="exportCsvBtn">CSV</button>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>代码</th><th>行业</th><th>涨跌</th></tr></thead>
+                <tbody id="screenerRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>市场热力图</h2><span id="usmartUpCount" class="badge"></span></div>
+          <div class="panel-body"><div id="heatmap" class="heatmap"></div></div>
+        </section>
+      </aside>
+
+      <section class="stack">
+        <section class="panel">
+          <div class="panel-header">
+            <h2 id="instrumentTitle">AAPL · Apple Inc.</h2>
+            <div class="toolbar">
+              <select id="symbolSelect"></select>
+              <select id="timeframeSelect">
+                <option>1m</option><option>5m</option><option selected>1d</option><option>1w</option>
+              </select>
+              <select id="chartType">
+                <option value="candles">K线</option>
+                <option value="ohlc">OHLC</option>
+                <option value="line">折线</option>
+                <option value="area">面积</option>
+              </select>
+              <button id="themeBtn">主题</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <div class="toolbar">
+              <button data-indicator="MA" class="indicatorBtn active-tab">MA</button>
+              <button data-indicator="BOLL" class="indicatorBtn">BOLL</button>
+              <button data-indicator="VWAP" class="indicatorBtn">VWAP</button>
+              <button data-indicator="RSI" class="indicatorBtn active-tab">RSI</button>
+              <button data-indicator="MACD" class="indicatorBtn active-tab">MACD</button>
+              <button data-tool="trend">趋势线</button>
+              <button data-tool="horizontal">水平线</button>
+              <button id="clearDrawingsBtn">清空绘图</button>
+              <button id="refreshRealDataBtn">刷新真实行情</button>
+            </div>
+            <canvas id="priceChart"></canvas>
+            <canvas id="indicatorChart"></canvas>
+          </div>
+        </section>
+
+        <section class="split">
+          <section class="panel">
+            <div class="panel-header">
+              <h2>量化交易 · 策略编写与回测</h2>
+              <div class="actions">
+                <button id="quantTemplateBtn">载入模板</button>
+                <button id="quantValidateBtn">校验脚本</button>
+                <button id="quantUseCustomBtn">使用脚本</button>
+                <button id="runQuantBtn">运行回测</button>
+              </div>
+            </div>
+            <div class="panel-body stack">
+              <div class="quant-grid">
+                <label class="strategy-row">策略
+                  <select id="quantStrategy">
+                    <option value="ma-cross">均线交叉</option>
+                    <option value="rsi-reversion">RSI均值回归</option>
+                    <option value="breakout">通道突破</option>
+                    <option value="macd-trend">MACD趋势</option>
+                    <option value="custom-script">自定义脚本</option>
+                  </select>
+                </label>
+                <label>初始资金<input id="quantCapital" value="100000" inputmode="decimal"></label>
+                <label>快周期<input id="quantFast" value="20" inputmode="numeric"></label>
+                <label>慢周期<input id="quantSlow" value="50" inputmode="numeric"></label>
+                <label>RSI低位<input id="quantRsiLow" value="32" inputmode="numeric"></label>
+                <label>RSI高位<input id="quantRsiHigh" value="68" inputmode="numeric"></label>
+                <label>单次仓位%<input id="quantRisk" value="25" inputmode="decimal"></label>
+                <label>手续费%<input id="quantFee" value="0.05" inputmode="decimal"></label>
+                <label>滑点%<input id="quantSlippage" value="0.03" inputmode="decimal"></label>
+                <label>执行频率
+                  <select id="quantFrequency">
+                    <option>收盘确认</option>
+                    <option>下一根开盘</option>
+                    <option>盘中模拟</option>
+                  </select>
+                </label>
+                <label class="full strategy-writer">策略撰写区：在这里写 BUY WHEN / SELL WHEN 规则
+                  <textarea id="quantScript" spellcheck="false">BUY WHEN maFast > maSlow AND rsi < 70
+SELL WHEN maFast < maSlow OR rsi > 76</textarea>
+                </label>
+              </div>
+              <div id="quantScriptStatus" class="status">支持字段：close、maFast、maSlow、rsi、macd、signal、hist、momentum、breakoutHigh、breakoutLow。</div>
+              <div class="metric-grid">
+                <div class="metric"><span>净收益</span><strong id="quantNet">--</strong></div>
+                <div class="metric"><span>Sharpe</span><strong id="quantSharpe">--</strong></div>
+                <div class="metric"><span>最大回撤</span><strong id="quantDrawdown">--</strong></div>
+                <div class="metric"><span>胜率</span><strong id="quantWinRate">--</strong></div>
+              </div>
+              <canvas id="quantEquityChart"></canvas>
+              <div class="mini-grid">
+                <div>
+                  <h3>信号流</h3>
+                  <div class="table-wrap">
+                    <table><thead><tr><th>时间</th><th>信号</th><th>说明</th></tr></thead><tbody id="quantSignalRows"></tbody></table>
+                  </div>
+                </div>
+                <div>
+                  <h3>回测成交</h3>
+                  <div class="table-wrap">
+                    <table><thead><tr><th>方向</th><th>价格</th><th>数量</th><th>盈亏</th></tr></thead><tbody id="quantTradeRows"></tbody></table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h2>量化因子查询</h2>
+              <span id="factorCount" class="badge"></span>
+            </div>
+            <div class="panel-body stack">
+              <div class="mini-grid">
+                <input id="factorSearch" placeholder="搜索因子名称、公式、用途">
+                <select id="factorCategory">
+                  <option value="all">全部因子</option>
+                  <option value="momentum">动量</option>
+                  <option value="value">价值</option>
+                  <option value="quality">质量</option>
+                  <option value="risk">风险</option>
+                  <option value="liquidity">流动性</option>
+                </select>
+              </div>
+              <div id="factorRows"></div>
+              <div id="factorDetail">选择一个因子查看定义、公式、适用市场和回测注意事项。</div>
+            </div>
+          </section>
+        </section>
+      </section>
+
+      <aside class="stack">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>模拟下单</h2>
+            <button id="usmartQuickTradeBtn">快速交易</button>
+          </div>
+          <div class="panel-body stack">
+            <div class="mini-grid">
+              <label>订单类型<select id="orderType"><option>Market</option><option>Limit</option><option>Stop</option></select></label>
+              <label>数量<input id="orderQty" value="10"></label>
+              <label>价格<input id="orderPrice" value=""></label>
+              <label>止损<input id="stopLoss" value=""></label>
+            </div>
+            <div class="actions">
+              <button id="buyBtn">买入</button>
+              <button id="sellBtn">卖出</button>
+              <button id="quantApplySignalBtn">信号转订单</button>
+              <button id="quantAutoBtn">自动交易：关</button>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>时间</th><th>方向</th><th>标的</th><th>数量</th></tr></thead><tbody id="orderRows"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>组合与基本面</h2><span class="badge" id="portfolioValue"></span></div>
+          <div class="panel-body stack">
+            <div class="metric-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+              <div class="metric"><span>现金</span><strong id="cashValue">$100,000</strong></div>
+              <div class="metric"><span>敞口</span><strong id="exposureValue">0%</strong></div>
+            </div>
+            <div class="table-wrap">
+              <table><thead><tr><th>指标</th><th>数值</th><th>分位</th></tr></thead><tbody id="fundamentalRows"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>市场脉冲</h2></div>
+          <div class="panel-body" id="usmartRail">
+            <input id="usmartSearch" placeholder="搜索热门市场">
+            <div id="usmartTabs"><button class="active-tab">指数</button><button>涨幅</button><button>行业</button></div>
+            <div id="usmartSubtabs"><button class="active-tab">美国</button><button>亚洲</button><button>数字资产</button></div>
+            <div class="mini-grid">
+              <div class="metric"><span id="usmartIndexA">S&P 500</span><strong class="gain">+0.64%</strong></div>
+              <div class="metric"><span id="usmartIndexB">恒生科技</span><strong class="loss">-0.38%</strong></div>
+            </div>
+            <div class="compact-list">
+              <div class="compact-item"><span>领涨</span><b id="usmartGainers" class="gain">NVDA +2.4%</b></div>
+              <div class="compact-item"><span>领跌</span><b id="usmartLosers" class="loss">TSLA -1.7%</b></div>
+              <div class="compact-item"><span>成交活跃</span><b id="usmartVolume">BTCUSDT</b></div>
+              <div class="compact-item"><span>行业强弱</span><b id="usmartIndustries">半导体 / 能源</b></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header"><h2>新闻与日历</h2></div>
+          <div class="panel-body" id="newsList"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const assets = [
+      { symbol: "AAPL", name: "Apple Inc.", market: "US", sector: "科技硬件", price: 214.32, change: 0.86, cap: 3330, pe: 31.4, pb: 47.2, roe: 1.48 },
+      { symbol: "NVDA", name: "NVIDIA", market: "US", sector: "半导体", price: 138.47, change: 2.41, cap: 3410, pe: 42.8, pb: 29.5, roe: 0.71 },
+      { symbol: "TSLA", name: "Tesla", market: "US", sector: "新能源车", price: 184.72, change: -1.72, cap: 587, pe: 56.2, pb: 9.4, roe: 0.16 },
+      { symbol: "0700.HK", name: "腾讯控股", market: "HK", sector: "互联网", price: 391.4, change: 1.18, cap: 3620, pe: 18.9, pb: 3.7, roe: 0.21 },
+      { symbol: "9988.HK", name: "阿里巴巴", market: "HK", sector: "电商云", price: 83.6, change: -0.54, cap: 1580, pe: 14.2, pb: 1.6, roe: 0.11 },
+      { symbol: "600519.SH", name: "贵州茅台", market: "CN", sector: "消费", price: 1688.5, change: 0.34, cap: 2120, pe: 24.5, pb: 8.6, roe: 0.35 },
+      { symbol: "000300.SH", name: "沪深300", market: "INDEX", sector: "宽基指数", price: 3721.2, change: 0.21, cap: 0, pe: 12.1, pb: 1.3, roe: 0.1 },
+      { symbol: "SPX", name: "S&P 500", market: "INDEX", sector: "宽基指数", price: 5342.88, change: 0.64, cap: 0, pe: 22.4, pb: 4.3, roe: 0.18 },
+      { symbol: "EURUSD", name: "欧元/美元", market: "FX", sector: "外汇", price: 1.0862, change: -0.12, cap: 0, pe: 0, pb: 0, roe: 0 },
+      { symbol: "BTCUSDT", name: "Bitcoin", market: "CRYPTO", sector: "数字资产", price: 67250, change: 1.96, cap: 1320, pe: 0, pb: 0, roe: 0 }
+    ];
+
+    const factorLibrary = [
+      { name: "12-1 动量", category: "momentum", formula: "close(t-21) / close(t-252) - 1", use: "过滤短期反转后的中长期趋势强度，适合股票、指数和加密资产横截面排序。", risk: "需要控制行业和波动率暴露，趋势拥挤时回撤会放大。" },
+      { name: "RSI 反转", category: "momentum", formula: "100 - 100 / (1 + avgGain / avgLoss)", use: "识别超买超卖后的均值回归机会，适合震荡行情。", risk: "单边趋势中容易过早逆势，需要止损和趋势过滤。" },
+      { name: "盈利质量", category: "quality", formula: "经营现金流 / 净利润", use: "衡量利润含金量，适合股票基本面选股。", risk: "会受行业会计周期影响，不宜跨行业裸排。" },
+      { name: "低波动", category: "risk", formula: "std(daily_return, 60)", use: "构建低回撤组合或作为风险预算输入。", risk: "低波动资产在利率快速变化时可能同步下跌。" },
+      { name: "换手率反转", category: "liquidity", formula: "turnover_5d / turnover_60d", use: "识别短期拥挤交易和资金热度变化。", risk: "小盘股容易受到流动性噪声影响。" },
+      { name: "账面市值比", category: "value", formula: "book_value / market_cap", use: "传统价值因子，适合与质量和动量复合。", risk: "结构性成长市场中可能长期失效。" },
+      { name: "自由现金流收益率", category: "value", formula: "free_cash_flow / enterprise_value", use: "寻找现金流充足且估值合理的公司。", risk: "周期行业现金流顶部可能误导估值。" },
+      { name: "MACD 柱体斜率", category: "momentum", formula: "hist(t) - hist(t-5)", use: "衡量趋势加速度，适合和突破策略组合。", risk: "参数过短会产生频繁噪声信号。" }
+    ];
+
+    const state = {
+      selected: "AAPL",
+      candles: {},
+      dataSources: {},
+      indicators: new Set(["MA", "RSI", "MACD"]),
+      orders: [],
+      cash: 100000,
+      positions: {},
+      latestQuant: null,
+      autoTrade: false,
+      light: false
+    };
+
+    const $ = id => document.getElementById(id);
+    const fmt = (value, digits = 2) => Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const pct = value => `${value >= 0 ? "+" : ""}${fmt(value, 2)}%`;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const validStrategies = ["ma-cross", "rsi-reversion", "breakout", "macd-trend", "custom-script"];
+
+    function seededNoise(seed) {
+      const x = Math.sin(seed * 999) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function seedCandles(asset, count = 220) {
+      const rows = [];
+      let price = asset.price * (0.82 + seededNoise(asset.price) * 0.22);
+      for (let i = 0; i < count; i++) {
+        const trend = asset.change / 100 / 16;
+        const wave = Math.sin(i / 9 + asset.price / 21) * 0.006;
+        const noise = (seededNoise(i + asset.price) - 0.5) * 0.025;
+        const open = price;
+        const close = Math.max(0.0001, open * (1 + trend + wave + noise));
+        const high = Math.max(open, close) * (1 + 0.004 + seededNoise(i * 2 + asset.price) * 0.012);
+        const low = Math.min(open, close) * (1 - 0.004 - seededNoise(i * 3 + asset.price) * 0.012);
+        const volume = Math.round(800000 + seededNoise(i + asset.cap + 7) * 9000000);
+        rows.push({ time: `T-${count - i}`, open, high, low, close, volume });
+        price = close;
+      }
+      rows[rows.length - 1].close = asset.price;
+      return rows;
+    }
+
+    function ma(values, period) {
+      return values.map((_, i) => {
+        if (i + 1 < period) return null;
+        const slice = values.slice(i + 1 - period, i + 1);
+        return slice.reduce((sum, value) => sum + value, 0) / period;
+      });
+    }
+
+    function ema(values, period) {
+      const k = 2 / (period + 1);
+      const out = [];
+      let prev = values[0];
+      values.forEach((value, i) => {
+        prev = i === 0 ? value : value * k + prev * (1 - k);
+        out.push(prev);
+      });
+      return out;
+    }
+
+    function rsi(values, period = 14) {
+      const out = Array(values.length).fill(null);
+      for (let i = period; i < values.length; i++) {
+        let gains = 0, losses = 0;
+        for (let j = i - period + 1; j <= i; j++) {
+          const diff = values[j] - values[j - 1];
+          if (diff >= 0) gains += diff; else losses -= diff;
+        }
+        const rs = losses === 0 ? 100 : gains / losses;
+        out[i] = 100 - 100 / (1 + rs);
+      }
+      return out;
+    }
+
+    function boll(values, period = 20, mult = 2) {
+      const mid = ma(values, period);
+      return values.map((_, i) => {
+        if (mid[i] == null) return null;
+        const slice = values.slice(i + 1 - period, i + 1);
+        const variance = slice.reduce((sum, value) => sum + Math.pow(value - mid[i], 2), 0) / period;
+        const sd = Math.sqrt(variance);
+        return { mid: mid[i], upper: mid[i] + sd * mult, lower: mid[i] - sd * mult };
+      });
+    }
+
+    function macd(values) {
+      const fast = ema(values, 12);
+      const slow = ema(values, 26);
+      const dif = values.map((_, i) => fast[i] - slow[i]);
+      const dea = ema(dif, 9);
+      const hist = dif.map((value, i) => value - dea[i]);
+      return { dif, dea, hist };
+    }
+
+    function vwap(candles) {
+      let pv = 0, vol = 0;
+      return candles.map(candle => {
+        const typical = (candle.high + candle.low + candle.close) / 3;
+        pv += typical * candle.volume;
+        vol += candle.volume;
+        return pv / vol;
+      });
+    }
+
+    function ensureCandles(symbol = state.selected) {
+      if (!state.candles[symbol]) {
+        const asset = assets.find(item => item.symbol === symbol) || assets[0];
+        state.candles[symbol] = seedCandles(asset);
+        state.dataSources[symbol] = {
+          source: "本地模拟",
+          marketTime: new Date().toISOString(),
+          live: false
+        };
+      }
+      return state.candles[symbol];
+    }
+
+    function isHttpPage() {
+      return typeof window !== "undefined" && window.location && /^https?:$/.test(window.location.protocol);
+    }
+
+    function setDataStatus(message, isLive = false) {
+      const target = $("dataSourceStatus");
+      if (!target) return;
+      target.textContent = message;
+      target.style.borderColor = isLive ? "rgba(34,197,94,.65)" : "var(--line)";
+      target.style.color = isLive ? "var(--green)" : "var(--muted)";
+    }
+
+    function normalizeRemoteCandles(rows) {
+      return rows.map((row, index) => ({
+        time: row.time ? new Date(row.time).toLocaleDateString("zh-CN") : `T-${rows.length - index}`,
+        open: Number(row.open),
+        high: Number(row.high),
+        low: Number(row.low),
+        close: Number(row.close),
+        volume: Number(row.volume) || 0
+      })).filter(row => [row.open, row.high, row.low, row.close].every(Number.isFinite));
+    }
+
+    async function loadRealMarketData(symbol = state.selected) {
+      if (!isHttpPage()) {
+        setDataStatus("真实行情需通过 http://127.0.0.1:5178/index.html 打开");
+        return false;
+      }
+      if (typeof fetch !== "function") {
+        setDataStatus("当前环境不支持网络行情，已使用模拟数据");
+        return false;
+      }
+      const interval = $("timeframeSelect")?.value || "1d";
+      setDataStatus(`真实行情：正在连接 ${symbol}`);
+      try {
+        const response = await fetch(`/api/candles?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`);
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+        const candles = normalizeRemoteCandles(payload.candles || []);
+        if (!candles.length) throw new Error("没有可用K线");
+        state.candles[symbol] = candles;
+        state.dataSources[symbol] = {
+          source: payload.source,
+          marketTime: payload.marketTime,
+          providerSymbol: payload.providerSymbol,
+          currency: payload.currency,
+          live: true
+        };
+        const asset = assets.find(item => item.symbol === symbol);
+        if (asset && Number.isFinite(Number(payload.price))) {
+          const oldPrice = asset.price;
+          asset.price = Number(payload.price);
+          asset.change = oldPrice ? (asset.price / oldPrice - 1) * 100 : asset.change;
+        }
+        setDataStatus(`真实行情：${payload.source} · ${symbol} · ${new Date(payload.marketTime).toLocaleString("zh-CN")}`, true);
+        renderMarkets();
+        renderInstrument();
+        runQuantModel();
+        return true;
+      } catch (error) {
+        const source = state.dataSources[symbol]?.source || "本地模拟";
+        setDataStatus(`真实行情失败：${error.message} · 已降级为${source}`);
+        return false;
+      }
+    }
+
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+      canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawLine(ctx, values, xFor, yFor, color, width = 1.4) {
+      ctx.beginPath();
+      let started = false;
+      values.forEach((value, i) => {
+        if (value == null || Number.isNaN(value)) return;
+        const x = xFor(i), y = yFor(value);
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+
+    function renderChart() {
+      const candles = ensureCandles();
+      const canvas = $("priceChart");
+      if (!canvas) return;
+      const { ctx, width, height } = resizeCanvas(canvas);
+      const pad = { l: 52, r: 16, t: 18, b: 28 };
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--bg");
+      ctx.fillRect(0, 0, width, height);
+      const highs = candles.map(c => c.high);
+      const lows = candles.map(c => c.low);
+      const max = Math.max(...highs);
+      const min = Math.min(...lows);
+      const xFor = i => pad.l + i * ((width - pad.l - pad.r) / (candles.length - 1));
+      const yFor = value => pad.t + (max - value) / (max - min || 1) * (height - pad.t - pad.b);
+
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--line-soft");
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        const y = pad.t + i * (height - pad.t - pad.b) / 5;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(width - pad.r, y); ctx.stroke();
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--muted");
+        ctx.fillText(fmt(max - i * (max - min) / 5, max < 5 ? 4 : 2), 8, y + 4);
+      }
+
+      const chartType = $("chartType")?.value || "candles";
+      if (chartType === "line" || chartType === "area") {
+        const closes = candles.map(c => c.close);
+        if (chartType === "area") {
+          const grad = ctx.createLinearGradient(0, pad.t, 0, height - pad.b);
+          grad.addColorStop(0, "rgba(59,130,246,.35)");
+          grad.addColorStop(1, "rgba(59,130,246,0)");
+          ctx.beginPath();
+          closes.forEach((value, i) => i ? ctx.lineTo(xFor(i), yFor(value)) : ctx.moveTo(xFor(i), yFor(value)));
+          ctx.lineTo(xFor(closes.length - 1), height - pad.b);
+          ctx.lineTo(xFor(0), height - pad.b);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+        drawLine(ctx, closes, xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--blue"), 2);
+      } else {
+        const candleW = clamp((width - pad.l - pad.r) / candles.length * 0.58, 2, 8);
+        candles.forEach((c, i) => {
+          const x = xFor(i);
+          const up = c.close >= c.open;
+          ctx.strokeStyle = up ? getComputedStyle(document.documentElement).getPropertyValue("--green") : getComputedStyle(document.documentElement).getPropertyValue("--red");
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.beginPath(); ctx.moveTo(x, yFor(c.high)); ctx.lineTo(x, yFor(c.low)); ctx.stroke();
+          if (chartType === "ohlc") {
+            ctx.beginPath(); ctx.moveTo(x - candleW, yFor(c.open)); ctx.lineTo(x, yFor(c.open)); ctx.moveTo(x, yFor(c.close)); ctx.lineTo(x + candleW, yFor(c.close)); ctx.stroke();
+          } else {
+            const top = Math.min(yFor(c.open), yFor(c.close));
+            const body = Math.max(1, Math.abs(yFor(c.close) - yFor(c.open)));
+            ctx.fillRect(x - candleW / 2, top, candleW, body);
+          }
+        });
+      }
+
+      const closes = candles.map(c => c.close);
+      if (state.indicators.has("MA")) {
+        drawLine(ctx, ma(closes, 20), xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--amber"));
+        drawLine(ctx, ma(closes, 50), xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--cyan"));
+      }
+      if (state.indicators.has("BOLL")) {
+        const bands = boll(closes, 20);
+        drawLine(ctx, bands.map(x => x?.upper), xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--violet"));
+        drawLine(ctx, bands.map(x => x?.lower), xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--violet"));
+      }
+      if (state.indicators.has("VWAP")) {
+        drawLine(ctx, vwap(candles), xFor, yFor, "#f97316", 1.6);
+      }
+      renderIndicatorChart(candles);
+    }
+
+    function renderIndicatorChart(candles = ensureCandles()) {
+      const canvas = $("indicatorChart");
+      if (!canvas) return;
+      const { ctx, width, height } = resizeCanvas(canvas);
+      const pad = { l: 42, r: 12, t: 14, b: 22 };
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#080e15";
+      ctx.fillRect(0, 0, width, height);
+      const closes = candles.map(c => c.close);
+      const mac = macd(closes);
+      const r = rsi(closes);
+      const all = [...mac.hist, ...r.filter(v => v != null)];
+      const max = Math.max(80, ...all.map(v => Math.abs(v || 0)));
+      const min = -max;
+      const xFor = i => pad.l + i * ((width - pad.l - pad.r) / (candles.length - 1));
+      const yFor = value => pad.t + (max - value) / (max - min || 1) * (height - pad.t - pad.b);
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--line-soft");
+      ctx.beginPath(); ctx.moveTo(pad.l, yFor(0)); ctx.lineTo(width - pad.r, yFor(0)); ctx.stroke();
+      if (state.indicators.has("MACD")) {
+        mac.hist.forEach((value, i) => {
+          ctx.fillStyle = value >= 0 ? "rgba(34,197,94,.7)" : "rgba(239,68,68,.7)";
+          ctx.fillRect(xFor(i) - 1, yFor(Math.max(0, value)), 2, Math.max(1, Math.abs(yFor(value) - yFor(0))));
+        });
+        drawLine(ctx, mac.dif, xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--cyan"));
+        drawLine(ctx, mac.dea, xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--amber"));
+      }
+      if (state.indicators.has("RSI")) {
+        drawLine(ctx, r.map(v => v == null ? null : v - 50), xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--violet"), 1.8);
+      }
+    }
+
+    function renderMarkets() {
+      const search = ($("marketSearch")?.value || "").trim().toLowerCase();
+      const filter = $("assetFilter")?.value || "all";
+      const visible = assets.filter(asset => {
+        const text = `${asset.symbol} ${asset.name} ${asset.sector}`.toLowerCase();
+        return (filter === "all" || asset.market === filter) && (!search || text.includes(search));
+      });
+      if ($("globalStrip")) {
+        $("globalStrip").innerHTML = assets.slice(0, 4).map(asset => `<div class="strip-item"><span>${asset.symbol}</span><b class="${asset.change >= 0 ? "gain" : "loss"}">${pct(asset.change)}</b></div>`).join("");
+      }
+      $("watchlist").innerHTML = visible.map(asset => `
+        <div class="watch-row" data-symbol="${asset.symbol}">
+          <div><b>${asset.symbol}</b><br><small>${asset.name} · ${asset.market}</small></div>
+          <div style="text-align:right"><b>${fmt(asset.price, asset.price < 5 ? 4 : 2)}</b><br><small class="${asset.change >= 0 ? "gain" : "loss"}">${pct(asset.change)}</small></div>
+        </div>`).join("");
+      $("screenerRows").innerHTML = assets.filter(asset => ["US", "HK", "CN"].includes(asset.market)).map(asset => `<tr><td>${asset.symbol}</td><td>${asset.sector}</td><td class="${asset.change >= 0 ? "gain" : "loss"}">${pct(asset.change)}</td></tr>`).join("");
+      $("heatmap").innerHTML = assets.slice(0, 9).map(asset => {
+        const alpha = clamp(Math.abs(asset.change) / 3, .12, .85);
+        const color = asset.change >= 0 ? `rgba(34,197,94,${alpha})` : `rgba(239,68,68,${alpha})`;
+        return `<div class="heat-tile" style="background:${color}"><b>${asset.symbol}</b><span>${pct(asset.change)}</span></div>`;
+      }).join("");
+      $("usmartUpCount").textContent = `${assets.filter(a => a.change > 0).length}上涨 / ${assets.length}`;
+      document.querySelectorAll(".watch-row").forEach(row => row.addEventListener("click", () => selectSymbol(row.dataset.symbol)));
+    }
+
+    function renderInstrument() {
+      const asset = assets.find(item => item.symbol === state.selected) || assets[0];
+      const source = state.dataSources[state.selected] || { source: "本地模拟", live: false };
+      $("instrumentTitle").textContent = `${asset.symbol} · ${asset.name}`;
+      $("orderPrice").value = fmt(asset.price, asset.price < 5 ? 4 : 2);
+      $("fundamentalRows").innerHTML = [
+        ["行情源", source.source, source.live ? "真实" : "模拟"],
+        ["更新时间", source.marketTime ? new Date(source.marketTime).toLocaleString("zh-CN") : "N/A", source.providerSymbol || asset.market],
+        ["市值", asset.cap ? `$${fmt(asset.cap, 0)}B` : "宏观/指数", "模拟"],
+        ["PE", asset.pe ? fmt(asset.pe, 1) : "N/A", asset.pe > 30 ? "偏高" : "中性"],
+        ["PB", asset.pb ? fmt(asset.pb, 1) : "N/A", asset.pb > 5 ? "偏高" : "中性"],
+        ["ROE", asset.roe ? pct(asset.roe * 100) : "N/A", asset.roe > .2 ? "优秀" : "观察"]
+      ].map(row => `<tr><td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td></tr>`).join("");
+      renderChart();
+    }
+
+    function selectSymbol(symbol) {
+      state.selected = symbol;
+      if ($("symbolSelect")) $("symbolSelect").value = symbol;
+      renderInstrument();
+      runQuantModel({ silent: false });
+      loadRealMarketData(symbol);
+    }
+
+    function readNumber(id, fallback, min = -Infinity, max = Infinity, integer = false) {
+      const raw = Number($(id)?.value);
+      let value = Number.isFinite(raw) ? raw : fallback;
+      if (integer) value = Math.round(value);
+      return clamp(value, min, max);
+    }
+
+    function readQuantSettings() {
+      let strategy = $("quantStrategy")?.value || "ma-cross";
+      if (!validStrategies.includes(strategy)) strategy = "ma-cross";
+      const capital = readNumber("quantCapital", 100000, 1000, 100000000);
+      const fast = readNumber("quantFast", 20, 2, 250, true);
+      let slow = readNumber("quantSlow", 50, 3, 300, true);
+      if (slow <= fast) slow = fast + 1;
+      let rsiLow = readNumber("quantRsiLow", 32, 1, 98, true);
+      let rsiHigh = readNumber("quantRsiHigh", 68, 2, 99, true);
+      if (rsiLow >= rsiHigh) {
+        rsiLow = Math.max(1, rsiHigh - 1);
+      }
+      const risk = readNumber("quantRisk", 25, 1, 100) / 100;
+      const fee = readNumber("quantFee", 0.05, 0, 5);
+      const rawSlippage = Number($("quantSlippage")?.value);
+      const slippage = Number.isFinite(rawSlippage) ? clamp(rawSlippage, 0, 5) : 0;
+      const frequency = $("quantFrequency")?.value || "收盘确认";
+      return { strategy, capital, fast, slow, rsiLow, rsiHigh, risk, fee, slippage, frequency };
+    }
+
+    function parseCondition(expression) {
+      const clauses = expression.split(/\s+(AND|OR)\s+/i);
+      const tests = [];
+      const ops = [];
+      for (let i = 0; i < clauses.length; i++) {
+        const part = clauses[i].trim();
+        if (!part) continue;
+        if (/^(AND|OR)$/i.test(part)) {
+          ops.push(part.toUpperCase());
+          continue;
+        }
+        const match = part.match(/^([a-zA-Z][a-zA-Z0-9_]*)\s*(>=|<=|>|<|==)\s*(-?\d+(?:\.\d+)?|[a-zA-Z][a-zA-Z0-9_]*)$/);
+        if (!match) throw new Error(`无法识别条件：${part}`);
+        tests.push({ left: match[1], op: match[2], right: match[3] });
+      }
+      return context => tests.reduce((result, test, index) => {
+        const left = Number(context[test.left]);
+        const right = Number.isFinite(Number(test.right)) ? Number(test.right) : Number(context[test.right]);
+        let pass = false;
+        if (test.op === ">") pass = left > right;
+        if (test.op === "<") pass = left < right;
+        if (test.op === ">=") pass = left >= right;
+        if (test.op === "<=") pass = left <= right;
+        if (test.op === "==") pass = left === right;
+        return index === 0 ? pass : (ops[index - 1] === "AND" ? result && pass : result || pass);
+      }, false);
+    }
+
+    function parseCustomStrategy(scriptText) {
+      const lines = String(scriptText || "").split(/\n+/).map(line => line.trim()).filter(Boolean);
+      const errors = [];
+      const rules = [];
+      lines.forEach((line, index) => {
+        const match = line.match(/^(BUY|SELL)\s+WHEN\s+(.+)$/i);
+        if (!match) {
+          errors.push(`第${index + 1}行必须使用 BUY WHEN 或 SELL WHEN`);
+          return;
+        }
+        try {
+          rules.push({ side: match[1].toUpperCase(), test: parseCondition(match[2]), text: match[2] });
+        } catch (error) {
+          errors.push(`第${index + 1}行：${error.message}`);
+        }
+      });
+      if (!rules.some(rule => rule.side === "BUY")) errors.push("至少需要一条 BUY 规则");
+      if (!rules.some(rule => rule.side === "SELL")) errors.push("至少需要一条 SELL 规则");
+      return { rules, errors };
+    }
+
+    function quantContextAt(candles, i, settings) {
+      const closes = candles.map(c => c.close);
+      const maFast = ma(closes, settings.fast);
+      const maSlow = ma(closes, settings.slow);
+      const rsiSeries = rsi(closes);
+      const mac = macd(closes);
+      const start = Math.max(0, i - settings.slow);
+      const window = candles.slice(start, i + 1);
+      return {
+        close: closes[i],
+        maFast: maFast[i] ?? closes[i],
+        maSlow: maSlow[i] ?? closes[i],
+        rsi: rsiSeries[i] ?? 50,
+        macd: mac.dif[i],
+        signal: mac.dea[i],
+        hist: mac.hist[i],
+        momentum: closes[i] - closes[Math.max(0, i - settings.fast)],
+        breakoutHigh: Math.max(...window.map(c => c.high)),
+        breakoutLow: Math.min(...window.map(c => c.low))
+      };
+    }
+
+    function quantSignalAt(candles, i, settings, parsedCustom = null) {
+      if (i < Math.max(settings.slow, 30)) return { side: "HOLD", reason: "样本不足" };
+      const ctx = quantContextAt(candles, i, settings);
+      const prev = quantContextAt(candles, i - 1, settings);
+      if (settings.strategy === "custom-script" && parsedCustom) {
+        const sell = parsedCustom.rules.find(rule => rule.side === "SELL" && rule.test(ctx));
+        if (sell) return { side: "SELL", reason: sell.text };
+        const buy = parsedCustom.rules.find(rule => rule.side === "BUY" && rule.test(ctx));
+        if (buy) return { side: "BUY", reason: buy.text };
+        return { side: "HOLD", reason: "自定义条件未触发" };
+      }
+      if (settings.strategy === "rsi-reversion") {
+        if (ctx.rsi < settings.rsiLow) return { side: "BUY", reason: `RSI ${fmt(ctx.rsi, 1)}低于阈值` };
+        if (ctx.rsi > settings.rsiHigh) return { side: "SELL", reason: `RSI ${fmt(ctx.rsi, 1)}高于阈值` };
+      }
+      if (settings.strategy === "breakout") {
+        if (ctx.close >= ctx.breakoutHigh * 0.997) return { side: "BUY", reason: "收盘价接近通道高点" };
+        if (ctx.close <= ctx.breakoutLow * 1.003) return { side: "SELL", reason: "收盘价跌破通道低点" };
+      }
+      if (settings.strategy === "macd-trend") {
+        if (ctx.macd > ctx.signal && prev.macd <= prev.signal) return { side: "BUY", reason: "MACD金叉" };
+        if (ctx.macd < ctx.signal && prev.macd >= prev.signal) return { side: "SELL", reason: "MACD死叉" };
+      }
+      if (settings.strategy === "ma-cross") {
+        if (ctx.maFast > ctx.maSlow && prev.maFast <= prev.maSlow) return { side: "BUY", reason: "快均线上穿慢均线" };
+        if (ctx.maFast < ctx.maSlow && prev.maFast >= prev.maSlow) return { side: "SELL", reason: "快均线下穿慢均线" };
+      }
+      return { side: "HOLD", reason: "无交易信号" };
+    }
+
+    function runQuantModel(options = {}) {
+      const settings = readQuantSettings();
+      const candles = ensureCandles();
+      const parsed = settings.strategy === "custom-script" ? parseCustomStrategy($("quantScript")?.value || "") : null;
+      if (parsed?.errors.length) {
+        if (!options.silent && $("quantScriptStatus")) $("quantScriptStatus").textContent = parsed.errors.join("；");
+        settings.strategy = "ma-cross";
+      }
+      const signals = [];
+      const trades = [];
+      const equity = [];
+      let cash = settings.capital;
+      let qty = 0;
+      let entry = 0;
+      const costRate = (settings.fee + settings.slippage) / 100;
+      for (let i = 1; i < candles.length; i++) {
+        const price = candles[i].close;
+        const sig = quantSignalAt(candles, i, settings, parsed && !parsed.errors.length ? parsed : null);
+        const value = cash + qty * price;
+        if (sig.side !== "HOLD") signals.push({ time: candles[i].time, side: sig.side, reason: sig.reason, price });
+        if (sig.side === "BUY" && qty === 0) {
+          const budget = value * settings.risk;
+          qty = Math.floor((budget * (1 - costRate)) / price);
+          if (qty > 0) {
+            entry = price;
+            cash -= qty * price * (1 + costRate);
+            trades.push({ side: "BUY", price, qty, pnl: 0, time: candles[i].time });
+          }
+        } else if (sig.side === "SELL" && qty > 0) {
+          const pnl = (price - entry) * qty - price * qty * costRate;
+          cash += qty * price * (1 - costRate);
+          trades.push({ side: "SELL", price, qty, pnl, time: candles[i].time });
+          qty = 0;
+          entry = 0;
+        }
+        equity.push({ time: candles[i].time, value: cash + qty * price });
+      }
+      const lastPrice = candles[candles.length - 1].close;
+      const finalValue = cash + qty * lastPrice;
+      const net = (finalValue / settings.capital - 1) * 100;
+      const returns = equity.slice(1).map((row, i) => row.value / equity[i].value - 1).filter(Number.isFinite);
+      const avg = returns.reduce((sum, value) => sum + value, 0) / (returns.length || 1);
+      const sd = Math.sqrt(returns.reduce((sum, value) => sum + Math.pow(value - avg, 2), 0) / (returns.length || 1)) || 1;
+      const sharpe = avg / sd * Math.sqrt(252);
+      let peak = settings.capital, maxDrawdown = 0;
+      equity.forEach(row => {
+        peak = Math.max(peak, row.value);
+        maxDrawdown = Math.min(maxDrawdown, row.value / peak - 1);
+      });
+      const closed = trades.filter(t => t.side === "SELL");
+      const winRate = closed.length ? closed.filter(t => t.pnl > 0).length / closed.length * 100 : 0;
+      const latest = signals[signals.length - 1] || { time: candles[candles.length - 1].time, side: "HOLD", reason: "当前无交易信号", price: lastPrice };
+      const result = { settings, net, finalValue, sharpe, maxDrawdown, winRate, trades, signals, equity, latest };
+      state.latestQuant = result;
+      if (!options.silent) renderQuant(result);
+      return result;
+    }
+
+    function renderQuant(result = state.latestQuant) {
+      if (!result) return;
+      $("quantNet").textContent = pct(result.net);
+      $("quantNet").className = result.net >= 0 ? "gain" : "loss";
+      $("quantSharpe").textContent = fmt(result.sharpe, 2);
+      $("quantDrawdown").textContent = pct(result.maxDrawdown * 100);
+      $("quantWinRate").textContent = `${fmt(result.winRate, 1)}%`;
+      $("quantScriptStatus").textContent = `最新信号：${result.latest.side} · ${result.latest.reason} · ${result.settings.frequency}`;
+      $("quantSignalRows").innerHTML = result.signals.slice(-10).reverse().map(row => `<tr><td>${row.time}</td><td class="${row.side === "BUY" ? "gain" : "loss"}">${row.side}</td><td>${row.reason}</td></tr>`).join("") || `<tr><td colspan="3">暂无交易信号</td></tr>`;
+      $("quantTradeRows").innerHTML = result.trades.slice(-10).reverse().map(row => `<tr><td class="${row.side === "BUY" ? "gain" : "loss"}">${row.side}</td><td>${fmt(row.price, 2)}</td><td>${row.qty}</td><td class="${row.pnl >= 0 ? "gain" : "loss"}">${fmt(row.pnl, 2)}</td></tr>`).join("") || `<tr><td colspan="4">暂无成交</td></tr>`;
+      drawEquity(result.equity);
+    }
+
+    function drawEquity(equity) {
+      const canvas = $("quantEquityChart");
+      if (!canvas) return;
+      const { ctx, width, height } = resizeCanvas(canvas);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#080e15";
+      ctx.fillRect(0, 0, width, height);
+      if (!equity.length) return;
+      const values = equity.map(row => row.value);
+      const max = Math.max(...values);
+      const min = Math.min(...values);
+      const xFor = i => 12 + i * ((width - 24) / (values.length - 1));
+      const yFor = value => 12 + (max - value) / (max - min || 1) * (height - 24);
+      drawLine(ctx, values, xFor, yFor, getComputedStyle(document.documentElement).getPropertyValue("--green"), 2);
+    }
+
+    function submitOrder(side, fromSignal = false) {
+      const asset = assets.find(item => item.symbol === state.selected) || assets[0];
+      const qty = Math.max(1, Math.floor(Number($("orderQty")?.value) || 1));
+      const price = Number($("orderPrice")?.value) || asset.price;
+      const notional = qty * price;
+      if (side === "BUY") {
+        state.cash -= notional;
+        state.positions[asset.symbol] = (state.positions[asset.symbol] || 0) + qty;
+      } else {
+        state.cash += notional;
+        state.positions[asset.symbol] = (state.positions[asset.symbol] || 0) - qty;
+      }
+      state.orders.unshift({ time: new Date().toLocaleTimeString("zh-CN", { hour12: false }), side, symbol: asset.symbol, qty, fromSignal });
+      renderOrders();
+    }
+
+    function renderOrders() {
+      $("orderRows").innerHTML = state.orders.slice(0, 12).map(order => `<tr><td>${order.time}</td><td class="${order.side === "BUY" ? "gain" : "loss"}">${order.side}</td><td>${order.symbol}${order.fromSignal ? " · 信号" : ""}</td><td>${order.qty}</td></tr>`).join("") || `<tr><td colspan="4">暂无模拟订单</td></tr>`;
+      const exposure = Object.entries(state.positions).reduce((sum, [symbol, qty]) => {
+        const asset = assets.find(item => item.symbol === symbol);
+        return sum + (asset ? Math.abs(qty * asset.price) : 0);
+      }, 0);
+      $("cashValue").textContent = `$${fmt(state.cash, 0)}`;
+      $("exposureValue").textContent = `${fmt(exposure / Math.max(1, state.cash + exposure) * 100, 1)}%`;
+      $("portfolioValue").textContent = `$${fmt(state.cash + exposure, 0)}`;
+    }
+
+    function renderFactors() {
+      const query = ($("factorSearch")?.value || "").trim().toLowerCase();
+      const category = $("factorCategory")?.value || "all";
+      const rows = factorLibrary.filter(factor => {
+        const text = `${factor.name} ${factor.formula} ${factor.use}`.toLowerCase();
+        return (category === "all" || factor.category === category) && (!query || text.includes(query));
+      });
+      $("factorCount").textContent = `${rows.length}个因子`;
+      $("factorRows").innerHTML = rows.map((factor, i) => `<div class="factor-row" data-index="${factorLibrary.indexOf(factor)}"><div><b>${factor.name}</b><br><small>${factor.formula}</small></div><small>${factor.category}</small></div>`).join("") || `<div class="factor-row"><div><b>无匹配因子</b><br><small>请调整关键词或分类</small></div></div>`;
+      document.querySelectorAll(".factor-row[data-index]").forEach(row => row.addEventListener("click", () => showFactor(Number(row.dataset.index))));
+      if (rows[0]) showFactor(factorLibrary.indexOf(rows[0]));
+    }
+
+    function showFactor(index) {
+      const factor = factorLibrary[index];
+      if (!factor) return;
+      $("factorDetail").innerHTML = `<b>${factor.name}</b><br>分类：${factor.category}<br>公式：${factor.formula}<br>用途：${factor.use}<br>风险：${factor.risk}<br><small>数据状态：本地模拟样本，未做实时行情核验。</small>`;
+    }
+
+    function renderNews() {
+      $("newsList").innerHTML = [
+        ["20:30", "美国核心通胀模拟数据公布，利率敏感资产波动升高。"],
+        ["22:00", "大型科技股财报窗口临近，动量因子有效性需要观察拥挤度。"],
+        ["明日", "港股互联网板块回购数据更新，质量与价值因子可联动筛选。"]
+      ].map(item => `<div class="news-row"><div><b>${item[0]}</b><br><small>${item[1]}</small></div></div>`).join("");
+    }
+
+    function bindEvents() {
+      $("symbolSelect").innerHTML = assets.map(asset => `<option value="${asset.symbol}">${asset.symbol} · ${asset.name}</option>`).join("");
+      $("symbolSelect").value = state.selected;
+      $("symbolSelect").addEventListener("change", event => selectSymbol(event.target.value));
+      ["marketSearch", "assetFilter"].forEach(id => $(id).addEventListener("input", renderMarkets));
+      ["factorSearch", "factorCategory"].forEach(id => $(id).addEventListener("input", renderFactors));
+      $("chartType").addEventListener("change", renderChart);
+      $("timeframeSelect").addEventListener("change", () => {
+        renderChart();
+        loadRealMarketData(state.selected);
+      });
+      document.querySelectorAll(".indicatorBtn").forEach(btn => btn.addEventListener("click", () => {
+        const indicator = btn.dataset.indicator;
+        if (state.indicators.has(indicator)) state.indicators.delete(indicator); else state.indicators.add(indicator);
+        btn.classList.toggle("active-tab");
+        renderChart();
+      }));
+      $("buyBtn").addEventListener("click", () => submitOrder("BUY"));
+      $("sellBtn").addEventListener("click", () => submitOrder("SELL"));
+      $("runQuantBtn").addEventListener("click", () => runQuantModel());
+      $("quantTemplateBtn").addEventListener("click", () => {
+        $("quantScript").value = "BUY WHEN maFast > maSlow AND momentum > 0\nSELL WHEN maFast < maSlow OR rsi > 75";
+        $("quantScriptStatus").textContent = "模板已载入，可校验后切换为自定义脚本。";
+      });
+      $("quantValidateBtn").addEventListener("click", () => {
+        const parsed = parseCustomStrategy($("quantScript").value);
+        $("quantScriptStatus").textContent = parsed.errors.length ? parsed.errors.join("；") : `校验通过：${parsed.rules.length}条规则`;
+      });
+      $("quantUseCustomBtn").addEventListener("click", () => {
+        $("quantStrategy").value = "custom-script";
+        runQuantModel();
+      });
+      $("quantApplySignalBtn").addEventListener("click", () => {
+        const latest = state.latestQuant?.latest;
+        if (latest?.side === "BUY" || latest?.side === "SELL") submitOrder(latest.side, true);
+      });
+      $("quantAutoBtn").addEventListener("click", () => {
+        state.autoTrade = !state.autoTrade;
+        $("quantAutoBtn").textContent = `自动交易：${state.autoTrade ? "开" : "关"}`;
+      });
+      $("refreshRealDataBtn").addEventListener("click", () => loadRealMarketData(state.selected));
+      $("themeBtn").addEventListener("click", () => {
+        state.light = !state.light;
+        document.documentElement.style.setProperty("--bg", state.light ? "#eef3f8" : "#0a0f16");
+        document.documentElement.style.setProperty("--panel", state.light ? "#ffffff" : "#111823");
+        document.documentElement.style.setProperty("--text", state.light ? "#111827" : "#e7edf6");
+        renderChart();
+      });
+      $("newAlertBtn").addEventListener("click", () => {
+        const asset = assets.find(item => item.symbol === state.selected) || assets[0];
+        $("newsList").insertAdjacentHTML("afterbegin", `<div class="news-row"><div><b>提醒</b><br><small>${asset.symbol} 模拟提醒已创建：价格接近 ${fmt(asset.price, 2)}</small></div></div>`);
+      });
+      $("exportCsvBtn").addEventListener("click", () => {
+        const csv = ["symbol,name,market,sector,price,change", ...assets.map(a => [a.symbol, a.name, a.market, a.sector, a.price, a.change].join(","))].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "tradingdesk-screener.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+      });
+      window.addEventListener("resize", () => { renderChart(); drawEquity(state.latestQuant?.equity || []); });
+    }
+
+    function tickMarket() {
+      assets.forEach(asset => {
+        const drift = (seededNoise(Date.now() / 60000 + asset.price) - 0.5) * 0.08;
+        asset.change = clamp(asset.change + drift, -4.5, 4.5);
+      });
+      renderMarkets();
+      if (state.autoTrade) {
+        const result = runQuantModel({ silent: true });
+        if (result.latest.side === "BUY" || result.latest.side === "SELL") submitOrder(result.latest.side, true);
+      }
+    }
+
+    function init() {
+      assets.forEach(asset => ensureCandles(asset.symbol));
+      bindEvents();
+      renderMarkets();
+      renderInstrument();
+      renderOrders();
+      renderFactors();
+      renderNews();
+      runQuantModel();
+      loadRealMarketData(state.selected);
+      setInterval(tickMarket, 8000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
